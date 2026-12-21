@@ -680,23 +680,25 @@ empty rather than fake a match it can't actually verify.
   generalize. Worth treating as its own design decision when it comes
   up, not an incremental add.
 
-## Phase 6: Public Launch (Not started, but no longer blocked - the Oracle Cloud migration settled 2026-07-17, hardened with systemd/SELinux/backups on both sides)
+## Phase 6: Public Launch (Done - live since 2026-08-12, hardened with systemd/SELinux/backups on both sides)
 Making the Apollo Sentinel public page a real, clickable website - not
 just reachable over an SSH tunnel. Same VM, no second server needed;
 this project's traffic never justifies one.
 
-- [ ] A real domain name (the one actual recurring cost in this plan)
-- [ ] DNS pointed at the VM's IP
+- [x] A real domain name - `apollosentinel.app`, registered
+      August 11-12, 2026.
+- [x] DNS pointed at the VM's IP - a plain A record, same launch
+      window (August 11-12, 2026).
 - [x] Gunicorn in front of both Flask apps - done early (2026-07-21),
       for reliability, not launch readiness (see Phase 2's own entry -
       Flask's dev server froze mid-storm and nobody noticed for 15+
-      minutes). Still need nginx in front of that for real public
-      traffic and TLS termination.
-- [ ] nginx in front of gunicorn, for real public traffic and TLS
-      termination
-- [ ] HTTPS via Let's Encrypt (free)
-- [ ] Firewall opened for real web traffic (80/443) - only SSH is open
-      today
+      minutes).
+- [x] nginx in front of gunicorn, for real public traffic and TLS
+      termination - live August 11-12, 2026.
+- [x] HTTPS via Let's Encrypt (free) - live August 11-12, 2026, renewed
+      automatically via certbot.
+- [x] Firewall opened for real web traffic (80/443) - live
+      August 11-12, 2026 (firewalld had previously only allowed SSH).
 - [x] **Per-IP rate limiting on the public site - shipped early
       (2026-08-02).** First real launch-prep item decided: login
       (Google/Facebook/etc.) got ruled out since nothing on the site
@@ -744,8 +746,14 @@ this project's traffic never justifies one.
       a human still watches it happen before real visitors see it -
       chose not to give up that second thing for the first.
 
-The internal dashboard stays SSH-tunnel-only regardless - never
-publicly exposed, a firm decision, not just the current state.
+Superseded 2026-08-12: the "SSH-tunnel-only, never public" line above
+was a deliberate decision at the time, not an accident - and it was
+just as deliberately reversed. The dashboard is now public too, at its
+own subdomain (`dashboard.apollosentinel.app`), gated first by nginx
+Basic Auth and then, since 2026-09-11, by real Google OAuth sign-in
+checked against a small allowed-emails list. See
+`docs/documentation.md` for both changes. The SSH tunnel still works
+as a second path in, but it's no longer the only one.
 
 ## Phase 7: Monetization (Direction settled 2026-07-25, not started - gated on Phase 6 actually shipping and producing real usage data)
 See `docs/product-review-monetization.md` for the full review. Real
