@@ -8,7 +8,12 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Pinned, not ubuntu-latest - that silently moved to 26.04 between
+    # 2026-11-02 and 2026-12-21, which dropped Python 3.9 from its
+    # setup-python manifest and broke every PR's CI with no code
+    # change at all. 24.04 still supports 3.9; revisit both together
+    # if this project's own Python version ever moves.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
