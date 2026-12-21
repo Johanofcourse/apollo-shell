@@ -155,6 +155,27 @@ def fetch_teco_outages(bounding_box=None):
         raise
 
 
+# lookup_county() is shared by every utility's fetch module (TECO,
+# Duke, FPL, JEA, FPUC, LWBU, FKEC), and an open incident gets looked
+# up again every poll cycle for as long as it stays open - but a given
+# coordinate's county never changes, so a successful answer is good
+# forever. This cache is what makes that cheap: once a coordinate's
+# been resolved, every later cycle skips the network call entirely,
+# instead of re-asking FCC the same question every 15 minutes for
+# incidents that can stay open for hours or days. A real stall this
+# caused: 2026-12-21, geo.fcc.gov got slow and backed up a single poll
+# cycle by ~50 minutes, almost entirely repeat lookups for incidents
+# already resolved in an earlier cycle.
+#
+# Only real successes (including a real "no county found" result) get
+# cached - a timeout/5xx/etc. does not, so a genuinely down FCC is
+# retried next cycle rather than permanently remembered as a failure.
+# Module-level and unbounded on purpose: Florida's coordinate space for
+# real outages is small and finite, so this never grows large enough
+# to matter across the poller's multi-week uptime.
+_county_cache = {}
+
+
 def lookup_county(lat, lon):
     """
     Reverse-geocode a coordinate to a Florida county name using the FCC's
@@ -164,10 +185,14 @@ def lookup_county(lat, lon):
 
     Returns a county name like "Hillsborough" (no "County" suffix, to
     match the naming already used elsewhere in this project), or None on
-    failure.
+    failure. See _county_cache above for why repeat lookups are free.
     """
     if lat is None or lon is None:
         return None
+
+    cache_key = (lat, lon)
+    if cache_key in _county_cache:
+        return _county_cache[cache_key]
 
     try:
         url = f"https://geo.fcc.gov/api/census/area?lat={lat}&lon={lon}&format=json"
@@ -175,11 +200,10 @@ def lookup_county(lat, lon):
         response.raise_for_status()
 
         results = response.json().get("results", [])
-        if not results:
-            return None
-
-        county_name = results[0].get("county_name", "")
-        return county_name.replace(" County", "").strip() or None
+        county_name = results[0].get("county_name", "") if results else ""
+        county = county_name.replace(" County", "").strip() or None
+        _county_cache[cache_key] = county
+        return county
 
     except requests.exceptions.RequestException as e:
         print(f"County lookup failed for ({lat}, {lon}): {e}")
